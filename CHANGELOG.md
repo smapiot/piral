@@ -8,6 +8,7 @@
 - Updated caret ranges on `0.x` versions accepting a newer minor (or patch for `0.0.x`) version
 - Improved grouping of shared dependencies (#891)
 - Added `type` to `LoadingIndicator` component
+- Added `--extra` field arguments to optionally send custom flags to bundler plugins
 
 ## 1.12.5 (November 5, 2026)
 

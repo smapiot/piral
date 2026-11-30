@@ -79,6 +79,7 @@ export interface BaseBundleParameters {
   root: string;
   optimizeModules: boolean;
   ignored: Array<string>;
+  extra: Record<string, string>;
   _: Record<string, any>;
 }
 

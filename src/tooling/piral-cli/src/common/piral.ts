@@ -35,6 +35,7 @@ export interface BaseBuildPiralOptions {
   contentHash: boolean;
   piralInstances: Array<string>;
   scripts?: Record<string, string>;
+  extra: Record<string, string>;
   hooks?: {
     beforeBuild?(e: any): Promise<void>;
     afterBuild?(e: any): Promise<void>;
@@ -67,6 +68,7 @@ export async function triggerBuildEmulator({
   entryFiles,
   piralInstances,
   hooks,
+  extra,
   _,
 }: BuildEmulatorOptions) {
   progress('Starting emulator build ...');
@@ -77,7 +79,15 @@ export async function triggerBuildEmulator({
   // since we create this anyway let's just pretend we want to have it clean!
   await removeDirectory(targetDir);
 
-  await hooks.beforeBuild?.({ root, publicUrl: emulatorPublicUrl, externals, entryFiles, targetDir, piralInstances });
+  await hooks.beforeBuild?.({
+    root,
+    publicUrl: emulatorPublicUrl,
+    externals,
+    entryFiles,
+    targetDir,
+    piralInstances,
+    extra,
+  });
 
   logInfo(`Bundle ${emulatorName} ...`);
 
@@ -103,6 +113,7 @@ export async function triggerBuildEmulator({
       ignored,
       outDir: appDir,
       outFile,
+      extra,
       _,
     },
     bundlerName,
@@ -118,6 +129,7 @@ export async function triggerBuildEmulator({
     hash,
     outDir,
     outFile: name,
+    extra,
   });
 
   await runLifecycle(root, scripts, 'piral:postbuild');
@@ -170,6 +182,7 @@ export async function triggerBuildShell({
   externals,
   hooks,
   scripts,
+  extra,
   _,
 }: BuildShellOptions) {
   progress('Starting release build ...');
@@ -179,7 +192,7 @@ export async function triggerBuildShell({
 
   logInfo(`Bundle ${releaseName} ...`);
 
-  await hooks.beforeBuild?.({ root, publicUrl, externals, entryFiles, targetDir, piralInstances });
+  await hooks.beforeBuild?.({ root, publicUrl, externals, entryFiles, targetDir, piralInstances, extra });
 
   const {
     dir: outDir,
@@ -203,6 +216,7 @@ export async function triggerBuildShell({
       entryFiles,
       logLevel,
       ignored,
+      extra,
       _,
     },
     bundlerName,
@@ -218,6 +232,7 @@ export async function triggerBuildShell({
     outDir,
     outFile: name,
     hash,
+    extra,
   });
 
   await runLifecycle(root, scripts, 'piral:postbuild');

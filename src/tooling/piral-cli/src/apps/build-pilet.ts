@@ -139,6 +139,11 @@ export interface BuildPiletOptions {
   optimizeModules?: boolean;
 
   /**
+   * Places extra fields that should be forwarded to the used bundler.
+   */
+  extra?: Record<string, string>;
+
+  /**
    * The schema to be used when bundling the pilets.
    * @example 'v1'
    */
@@ -176,6 +181,7 @@ export const buildPiletDefaults: BuildPiletOptions = {
   optimizeModules: false,
   schemaVersion: undefined,
   concurrency: cpuCount,
+  extra: {},
   declaration: true,
 };
 
@@ -195,6 +201,7 @@ export async function buildPilet(baseDir = process.cwd(), options: BuildPiletOpt
     schemaVersion: originalSchemaVersion = buildPiletDefaults.schemaVersion,
     declaration = buildPiletDefaults.declaration,
     type = buildPiletDefaults.type,
+    extra = buildPiletDefaults.extra,
     _ = {},
     hooks = {},
     bundlerName,
@@ -240,6 +247,7 @@ export async function buildPilet(baseDir = process.cwd(), options: BuildPiletOpt
       watch,
       hooks,
       declaration,
+      extra,
     });
 
     logDone(`Pilet "${piletPackage.name}" built successfully!`);
@@ -304,6 +312,7 @@ export async function buildPilet(baseDir = process.cwd(), options: BuildPiletOpt
           outDir,
           entryFiles: appFile,
           logLevel,
+          extra,
           ignored: [],
           _,
         },
@@ -330,6 +339,7 @@ export async function buildPilet(baseDir = process.cwd(), options: BuildPiletOpt
           outDir,
           entryFiles: appFile,
           logLevel,
+          extra,
           ignored,
           _,
         },

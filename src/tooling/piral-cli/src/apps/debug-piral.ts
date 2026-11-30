@@ -78,6 +78,11 @@ export interface DebugPiralOptions {
   optimizeModules?: boolean;
 
   /**
+   * Places extra fields that should be forwarded to the used bundler.
+   */
+  extra?: Record<string, string>;
+
+  /**
    * The URL of a pilet feed(s) used to include locally missing pilets.
    */
   feed?: string | Array<string>;
@@ -111,6 +116,7 @@ export const debugPiralDefaults: DebugPiralOptions = {
   hmr: true,
   krasrc: undefined,
   optimizeModules: false,
+  extra: {},
 };
 
 export async function debugPiral(baseDir = process.cwd(), options: DebugPiralOptions = {}) {
@@ -125,6 +131,7 @@ export async function debugPiral(baseDir = process.cwd(), options: DebugPiralOpt
     logLevel = debugPiralDefaults.logLevel,
     krasrc: customkrasrc = debugPiralDefaults.krasrc,
     optimizeModules = debugPiralDefaults.optimizeModules,
+    extra = debugPiralDefaults.extra,
     feed,
     _ = {},
     hooks = {},
@@ -174,6 +181,7 @@ export async function debugPiral(baseDir = process.cwd(), options: DebugPiralOpt
         entryFiles,
         logLevel,
         ignored,
+        extra,
         ...dest,
         _,
       },

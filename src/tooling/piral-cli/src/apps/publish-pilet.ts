@@ -78,6 +78,11 @@ export interface PublishPiletOptions {
   fields?: Record<string, string>;
 
   /**
+   * Places extra fields that should be forwarded to the used bundler.
+   */
+  extra?: Record<string, string>;
+
+  /**
    * Places additional headers that should be posted to the feed service.
    */
   headers?: Record<string, string>;
@@ -122,6 +127,7 @@ export const publishPiletDefaults: PublishPiletOptions = {
   mode: 'basic',
   from: 'local',
   fields: {},
+  extra: {},
   headers: {},
   interactive: false,
   cert: undefined,
@@ -136,6 +142,7 @@ async function getFiles(
   originalSchemaVersion: PiletSchemaVersion,
   logLevel: LogLevels,
   bundlerName: string,
+  extra: Record<string, string>,
   _?: Record<string, any>,
   agent?: Agent,
   hooks?: PublishPiletOptions['hooks'],
@@ -165,6 +172,7 @@ async function getFiles(
           declaration: true,
           contentHash: true,
           minify: true,
+          extra,
           hooks,
         });
 
@@ -218,6 +226,7 @@ export async function publishPilet(baseDir = process.cwd(), options: PublishPile
     interactive = publishPiletDefaults.interactive,
     cert = publishPiletDefaults.cert,
     allowSelfSigned = publishPiletDefaults.allowSelfSigned,
+    extra = publishPiletDefaults.extra,
     _ = {},
     hooks = {},
     bundlerName,
@@ -242,7 +251,19 @@ export async function publishPilet(baseDir = process.cwd(), options: PublishPile
 
   log('generalDebug_0003', 'Getting the tgz files ...');
   const sources = Array.isArray(source) ? source : [source];
-  const files = await getFiles(fullBase, sources, from, fresh, schemaVersion, logLevel, bundlerName, _, agent, hooks);
+  const files = await getFiles(
+    fullBase,
+    sources,
+    from,
+    fresh,
+    schemaVersion,
+    logLevel,
+    bundlerName,
+    extra,
+    _,
+    agent,
+    hooks,
+  );
   const successfulUploads: Array<string> = [];
   log('generalDebug_0003', 'Received available tgz files.');
 

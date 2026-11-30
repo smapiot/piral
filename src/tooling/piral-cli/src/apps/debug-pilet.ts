@@ -108,6 +108,11 @@ export interface DebugPiletOptions {
   schemaVersion?: PiletSchemaVersion;
 
   /**
+   * Places extra fields that should be forwarded to the used bundler.
+   */
+  extra?: Record<string, string>;
+
+  /**
    * The URL of a pilet feed(s) used to include locally missing pilets.
    */
   feed?: string | Array<string>;
@@ -145,6 +150,7 @@ export const debugPiletDefaults: DebugPiletOptions = {
   optimizeModules: false,
   schemaVersion: undefined,
   concurrency: cpuCount,
+  extra: {},
 };
 
 interface AppInfo {
@@ -161,7 +167,7 @@ function byPort(a: PiralInstanceInfo, b: PiralInstanceInfo) {
   return a[1] - b[1];
 }
 
-function getOrMakeApps({ apps, publicUrl }: AppInfo, logLevel: LogLevels) {
+function getOrMakeApps({ apps, publicUrl }: AppInfo, logLevel: LogLevels, extra: Record<string, string>) {
   return Promise.all(
     apps.map(async ({ emulator, appFile, appPackage, appPort }): Promise<PiralInstanceInfo> => {
       if (!emulator) {
@@ -176,6 +182,7 @@ function getOrMakeApps({ apps, publicUrl }: AppInfo, logLevel: LogLevels) {
           piralInstances,
           entryFiles: appFile,
           logLevel,
+          extra,
           _: {},
         });
         return [dir, appPort];
@@ -228,6 +235,7 @@ export async function debugPilet(baseDir = process.cwd(), options: DebugPiletOpt
     concurrency = debugPiletDefaults.concurrency,
     krasrc: customkrasrc = debugPiletDefaults.krasrc,
     optimizeModules = debugPiletDefaults.optimizeModules,
+    extra = debugPiletDefaults.extra,
     schemaVersion: originalSchemaVersion = debugPiletDefaults.schemaVersion,
     _ = {},
     hooks = {},
@@ -304,6 +312,7 @@ export async function debugPilet(baseDir = process.cwd(), options: DebugPiletOpt
           entryModule: `./${relative(root, entryModule)}`,
           logLevel,
           version: schemaVersion,
+          extra,
           ignored,
           _,
         },
@@ -353,7 +362,7 @@ export async function debugPilet(baseDir = process.cwd(), options: DebugPiletOpt
 
     const appInstances: Array<PiralInstanceInfo> = appInstanceDir
       ? [[appInstanceDir, 0]]
-      : await getOrMakeApps(pilets[0], logLevel);
+      : await getOrMakeApps(pilets[0], logLevel, extra);
 
     pilets.forEach((p) => p.bundler.start());
 
