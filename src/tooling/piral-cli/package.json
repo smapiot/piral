@@ -53,6 +53,7 @@
     "@types/mime": "^4",
     "@types/node": "^18",
     "@types/rc": "^1",
+    "@types/ws": "^8",
     "@types/yargs": "^15",
     "axios": "^1",
     "chalk": "^5",
@@ -75,6 +76,7 @@
     "dets": "^1.0.2",
     "kras": "^1.0.1",
     "open": "^10",
-    "typescript": "^5"
+    "typescript": "^5",
+    "ws": "^8"
   }
 }

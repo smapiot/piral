@@ -9,6 +9,8 @@
 - Improved grouping of shared dependencies (#891)
 - Added `type` to `LoadingIndicator` component
 - Added `--extra` field arguments to optionally send custom flags to bundler plugins
+- Added beacon mode to `piral debug` and `pilet debug` for sharing a single debug server across processes
+- Added `remove-pilet` message to the debug pilet API for removing pilets in the browser
 
 ## 1.12.5 (November 5, 2026)
 

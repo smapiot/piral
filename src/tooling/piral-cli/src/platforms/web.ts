@@ -32,6 +32,7 @@ async function startModule(options: PlatformStartModuleOptions) {
     registerEnd,
     pilets,
     maxListeners,
+    onOnline,
   } = options;
 
   const sources = pilets.map((m) => m.mocks).filter(Boolean);
@@ -90,6 +91,7 @@ async function startModule(options: PlatformStartModuleOptions) {
   await krasServer.start();
   openBrowser(open, port, publicUrl, !!krasConfig.ssl);
   await hooks.afterOnline?.({ krasServer, krasConfig, open, port, api, feed, pilets, publicUrl });
+  await onOnline?.({ port, https: !!krasConfig.ssl });
 
   registerEnd(() => krasServer.stop());
   return (options: any) => {
@@ -112,6 +114,8 @@ async function startShell(options: PlatformStartShellOptions) {
     hooks,
     registerWatcher,
     registerEnd,
+    remotePilets,
+    onOnline,
   } = options;
   const krasBaseConfig = resolve(fullBase, krasrc);
   const krasRootConfig = resolve(root, krasrc);
@@ -120,20 +124,43 @@ async function startShell(options: PlatformStartShellOptions) {
   const baseMocks = resolve(fullBase, 'mocks');
   const mocksExist = await checkExistingDirectory(mocks);
   const sources = [mocksExist ? mocks : undefined].filter(Boolean);
-  const initial = createInitialKrasConfig(baseMocks, sources);
+  const api = `${publicUrl}${config.piletApi.replace(/^\/+/, '')}`;
+  // when pilets from other debug processes may be added we serve them via the pilet API
+  const initial = remotePilets
+    ? createInitialKrasConfig(baseMocks, sources, { [api]: '' }, feed)
+    : createInitialKrasConfig(baseMocks, sources);
   const configs = [krasBaseConfig, krasRootConfig];
   const required = {
     injectors: {
-      piral: {
-        active: true,
-        handle: ['/'],
-        feed,
-        publicUrl,
-        bundler,
-      },
-      pilet: {
-        active: false,
-      },
+      piral: remotePilets
+        ? {
+            active: true,
+            handle: ['/'],
+            piletApi: api,
+            // without a feed the app shell's default feed should still be used
+            mergeDefaultFeed: Array.isArray(feed) ? feed.length === 0 : !feed,
+            publicUrl,
+            bundler,
+          }
+        : {
+            active: true,
+            handle: ['/'],
+            feed,
+            publicUrl,
+            bundler,
+          },
+      pilet: remotePilets
+        ? {
+            active: true,
+            pilets: [],
+            publicUrl,
+            handle: [api],
+            api,
+            feed,
+          }
+        : {
+            active: false,
+          },
     },
   };
 
@@ -162,11 +189,13 @@ async function startShell(options: PlatformStartShellOptions) {
   await krasServer.start();
   openBrowser(open, port, publicUrl, !!krasConfig.ssl);
   await hooks.afterOnline?.({ krasServer, krasConfig, open, port, publicUrl });
+  await onOnline?.({ port, https: !!krasConfig.ssl });
 
   registerEnd(async () => krasServer.stop());
   return (options: any) => {
-    const injector = krasServer.injectors.find((m) => m.name === 'piral-injector');
-    injector?.setOptions(options);
+    // each injector only picks up the options relevant for it (bundler or pilets)
+    const injectors = krasServer.injectors.filter((m) => ['piral-injector', 'pilet-injector'].includes(m.name));
+    injectors.forEach((injector) => injector.setOptions(options));
   };
 }
 

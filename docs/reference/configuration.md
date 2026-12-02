@@ -194,6 +194,22 @@ The pilet-side counterpart. It records how *this* pilet builds and which shell i
 
 Remember the runtime distinction: `app` here is a *development* default for typing and debugging — it doesn't bind the built pilet to that one shell. See [Pilet portability](/advanced/pilet-portability).
 
+## Debugging with the Beacon
+
+When `piral debug` or `pilet debug` run, they coordinate via a small local server called the beacon. All debug processes connected to the same beacon share a single debug server: pilets debugged in different terminals are integrated into the same app shell (either the directly debugged shell or a shared emulator). Use `--no-beacon` to opt out for a single run.
+
+The beacon is configured in the CLI settings, i.e., a `.piralrc` file. Place it in your home directory to configure it globally, or in a project directory to override it just for this project.
+
+```ini
+beacon=true
+beaconPort=65230
+```
+
+| Field | Purpose |
+|---|---|
+| `beacon` | Uses the beacon by default (`true`); set to `false` to always debug without it |
+| `beaconPort` | Port of the beacon (default `65230`); only processes using the same port share a debug server |
+
 ## Environment variables
 
 | Variable | Used by | Description |

@@ -74,6 +74,9 @@ const allCommands: Array<ToolCommand<any>> = [
         .boolean('strict-port')
         .describe('strict-port', 'Forces the defined port to be used or exists with an error.')
         .default('strict-port', apps.debugPiralDefaults.strictPort)
+        .boolean('beacon')
+        .describe('beacon', 'Uses the beacon to share the debug server with other debug processes.')
+        .default('beacon', apps.debugPiralDefaults.beacon)
         .string('public-url')
         .describe('public-url', 'Sets the public URL (path) of the bundle.')
         .default('public-url', apps.debugPiralDefaults.publicUrl)
@@ -106,6 +109,7 @@ const allCommands: Array<ToolCommand<any>> = [
     },
     run(args) {
       return apps.debugPiral(args.base as string, {
+        beacon: args.beacon as boolean,
         entry: args.source as string,
         target: args.target as string,
         port: args.port as number,
@@ -487,6 +491,9 @@ const allCommands: Array<ToolCommand<any>> = [
         .boolean('strict-port')
         .describe('strict-port', 'Forces the defined port to be used or exists with an error.')
         .default('strict-port', apps.debugPiletDefaults.strictPort)
+        .boolean('beacon')
+        .describe('beacon', 'Uses the beacon to share the debug server with other debug processes.')
+        .default('beacon', apps.debugPiletDefaults.beacon)
         .number('log-level')
         .describe('log-level', 'Sets the log level to use (1-5).')
         .default('log-level', apps.debugPiletDefaults.logLevel)
@@ -526,6 +533,7 @@ const allCommands: Array<ToolCommand<any>> = [
     },
     run(args) {
       return apps.debugPilet(args.base as string, {
+        beacon: args.beacon as boolean,
         entry: args.source as string,
         target: args.target as string,
         publicUrl: args['public-url'] as string,

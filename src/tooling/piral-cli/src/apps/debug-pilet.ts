@@ -1,5 +1,6 @@
 import { join, dirname, resolve, relative, basename } from 'path';
 import { callDebugPiralFromMonoRepo, callPiletDebug } from '../bundler';
+import { connectBeacon, coordinatePilets, PiletServer } from '../beacon';
 import { AppDefinition, LogLevels, NetworkSpec, PiletSchemaVersion } from '../types';
 import {
   checkExistingDirectory,
@@ -24,6 +25,10 @@ import {
   piletJson,
   defaultSchemaVersion,
   ensure,
+  getBeaconPort,
+  isPortAvailable,
+  liveIcon,
+  logInfo,
 } from '../common';
 
 export interface DebugPiletOptions {
@@ -118,6 +123,12 @@ export interface DebugPiletOptions {
   feed?: string | Array<string>;
 
   /**
+   * Uses the beacon to integrate the pilets into an already debugged
+   * Piral instance (running in another process), if available.
+   */
+  beacon?: boolean;
+
+  /**
    * Additional arguments for a specific bundler.
    */
   _?: Record<string, any>;
@@ -151,6 +162,7 @@ export const debugPiletDefaults: DebugPiletOptions = {
   schemaVersion: undefined,
   concurrency: cpuCount,
   extra: {},
+  beacon: config.beacon,
 };
 
 interface AppInfo {
@@ -161,16 +173,25 @@ interface AppInfo {
   externals: Array<string>;
 }
 
-type PiralInstanceInfo = [appDir: string, appPort: number];
+/**
+ * The app directory is resolved lazily - if the pilets are integrated into an
+ * already debugged Piral instance (via the beacon) it may never be needed.
+ */
+type PiralInstanceInfo = [getAppDir: () => Promise<string>, appPort: number, appName?: string, appVersion?: string];
+
+function lazy<T>(fn: () => Promise<T>) {
+  let result: Promise<T> = undefined;
+  return () => (result ??= fn());
+}
 
 function byPort(a: PiralInstanceInfo, b: PiralInstanceInfo) {
   return a[1] - b[1];
 }
 
-function getOrMakeApps({ apps, publicUrl }: AppInfo, logLevel: LogLevels, extra: Record<string, string>) {
-  return Promise.all(
-    apps.map(async ({ emulator, appFile, appPackage, appPort }): Promise<PiralInstanceInfo> => {
-      if (!emulator) {
+function getApps({ apps, publicUrl }: AppInfo, logLevel: LogLevels, extra: Record<string, string>) {
+  return apps.map(({ emulator, appFile, appPackage, appPort }): PiralInstanceInfo => {
+    if (!emulator) {
+      const getAppDir = lazy(async () => {
         const piralInstances = [appPackage.name];
         const { externals, root, ignored } = await retrievePiletsInfo(appFile);
         const { dir } = await callDebugPiralFromMonoRepo({
@@ -185,12 +206,13 @@ function getOrMakeApps({ apps, publicUrl }: AppInfo, logLevel: LogLevels, extra:
           extra,
           _: {},
         });
-        return [dir, appPort];
-      }
+        return dir;
+      });
+      return [getAppDir, appPort, appPackage.name, appPackage.version];
+    }
 
-      return [dirname(appFile), appPort];
-    }),
-  );
+    return [() => Promise.resolve(dirname(appFile)), appPort, appPackage.name, appPackage.version];
+  });
 }
 
 function checkSanity(pilets: Array<AppInfo>) {
@@ -236,6 +258,7 @@ export async function debugPilet(baseDir = process.cwd(), options: DebugPiletOpt
     krasrc: customkrasrc = debugPiletDefaults.krasrc,
     optimizeModules = debugPiletDefaults.optimizeModules,
     extra = debugPiletDefaults.extra,
+    beacon = debugPiletDefaults.beacon,
     schemaVersion: originalSchemaVersion = debugPiletDefaults.schemaVersion,
     _ = {},
     hooks = {},
@@ -277,6 +300,8 @@ export async function debugPilet(baseDir = process.cwd(), options: DebugPiletOpt
   process.stderr?.setMaxListeners(maxListeners);
   process.stdout?.setMaxListeners(maxListeners);
   process.stdin?.setMaxListeners(maxListeners);
+
+  const beaconClient = beacon ? await connectBeacon(getBeaconPort()) : undefined;
 
   const buildRef = await watcherTask(async (watcherContext) => {
     const pilets = await concurrentWorkers(allEntries, concurrency, async (entryModule) => {
@@ -361,18 +386,23 @@ export async function debugPilet(baseDir = process.cwd(), options: DebugPiletOpt
     await hooks.beforeApp?.({ appInstanceDir, pilets });
 
     const appInstances: Array<PiralInstanceInfo> = appInstanceDir
-      ? [[appInstanceDir, 0]]
-      : await getOrMakeApps(pilets[0], logLevel, extra);
+      ? [[() => Promise.resolve(appInstanceDir), 0]]
+      : getApps(pilets[0], logLevel, extra);
+
+    if (!beaconClient?.connected) {
+      // without the beacon the app directories are certainly needed - prepare them as before
+      await Promise.all(appInstances.map(([getAppDir]) => getAppDir()));
+    }
 
     pilets.forEach((p) => p.bundler.start());
 
     if (appInstances.length === 0) {
-      appInstances.push([undefined, originalPort]);
+      appInstances.push([() => Promise.resolve(undefined), originalPort]);
     }
 
     await Promise.all(
-      appInstances.sort(byPort).map(async ([appDir, appPort], i) => {
-        const platform = configurePlatform();
+      appInstances.sort(byPort).map(async ([getAppDir, appPort, appName, appVersion], i) => {
+        let serverStarts = 0;
 
         if (networks.length === i) {
           networks.push({
@@ -381,34 +411,98 @@ export async function debugPilet(baseDir = process.cwd(), options: DebugPiletOpt
           });
         }
 
-        const update = await platform.startModule({
-          appDir,
-          pilets,
-          customkrasrc,
-          feed,
-          fullBase,
-          hooks,
-          open,
-          network: networks[i],
-          publicUrl,
-          maxListeners,
-          registerEnd(cb) {
-            return watcherContext.onClean(cb);
-          },
-          registerWatcher(file) {
-            return watcherContext.watch(file);
-          },
-        });
+        const startServer = async (shouldOpen: boolean, servedPilets: typeof pilets): Promise<PiletServer> => {
+          const platform = configurePlatform();
+          const appDir = await getAppDir();
+          const disposers: Array<() => void | Promise<void>> = [];
+          let online = { port: 0, https: false };
+          let reused = false;
 
-        const handleUpdate = () => {
-          const { pilets } = buildRef.data;
-          pilets.forEach((p) => p.bundler.start());
-          update({ pilets });
+          if (serverStarts++ > 0) {
+            // started again (e.g., taking over from another process) - try to stay on the same port
+            const { port } = networks[i];
+            const available = await isPortAvailable(port);
+            networks[i] = { port, type: available ? 'fixed' : strictPort ? 'wanted' : 'proposed' };
+            reused = available;
+          }
+
+          const update = await platform.startModule({
+            appDir,
+            pilets: servedPilets,
+            customkrasrc,
+            feed,
+            fullBase,
+            hooks,
+            open: shouldOpen,
+            network: networks[i],
+            publicUrl,
+            maxListeners,
+            registerEnd(cb) {
+              disposers.push(cb);
+            },
+            registerWatcher(file) {
+              return watcherContext.watch(file);
+            },
+            onOnline(info) {
+              online = info;
+            },
+          });
+
+          if (reused) {
+            const address = `${online.https ? 'https' : 'http'}://${config.host}:${online.port}${publicUrl}`;
+            logInfo(`${liveIcon} Running at ${address}`);
+          }
+
+          return {
+            ...online,
+            update(pilets) {
+              update({ pilets });
+            },
+            async stop() {
+              await Promise.all(disposers.splice(0, disposers.length).map((dispose) => dispose()));
+            },
+          };
         };
 
-        buildRef.on(handleUpdate);
+        // with a custom app directory we always serve it on our own
+        if (beaconClient?.connected && appName && !appInstanceDir) {
+          const coordinator = coordinatePilets({
+            client: beaconClient,
+            app: appName,
+            appVersion,
+            publicUrl,
+            open,
+            getPilets: () => buildRef.data.pilets,
+            startServer,
+          });
 
-        watcherContext.onClean(() => buildRef.off(handleUpdate));
+          const handleUpdate = () => {
+            buildRef.data.pilets.forEach((p) => p.bundler.start());
+            coordinator.refresh();
+          };
+
+          buildRef.on(handleUpdate);
+
+          watcherContext.onClean(async () => {
+            buildRef.off(handleUpdate);
+            await coordinator.end();
+          });
+
+          await coordinator.started;
+        } else {
+          const server = await startServer(open, pilets);
+
+          const handleUpdate = () => {
+            const { pilets } = buildRef.data;
+            pilets.forEach((p) => p.bundler.start());
+            server.update(pilets);
+          };
+
+          buildRef.on(handleUpdate);
+
+          watcherContext.onClean(() => server.stop());
+          watcherContext.onClean(() => buildRef.off(handleUpdate));
+        }
       }),
     );
 
@@ -416,6 +510,8 @@ export async function debugPilet(baseDir = process.cwd(), options: DebugPiletOpt
   });
 
   await Promise.all([watcherRef.end]);
+
+  beaconClient?.close();
 
   await hooks.onEnd?.({});
 }

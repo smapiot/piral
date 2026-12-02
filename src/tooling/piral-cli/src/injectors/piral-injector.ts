@@ -9,6 +9,16 @@ export interface PiralInjectorConfig extends KrasInjectorConfig {
   bundler: Bundler;
   publicUrl: string;
   feed?: string;
+  /**
+   * The pilet API to use for retrieving the debugged pilets.
+   * If set, the feed is ignored here (it's handled by the pilet API).
+   */
+  piletApi?: string;
+  /**
+   * Indicates that the debugged pilets should be merged with
+   * the pilets from the default feed of the app shell.
+   */
+  mergeDefaultFeed?: boolean;
   useOriginal?: boolean;
   headers?: Record<string, string>;
 }
@@ -108,9 +118,20 @@ export default class PiralInjector implements KrasInjector {
 
   async sendIndexFile(target: string, url: string): Promise<KrasResult> {
     const indexHtml = await readFile(target, 'utf8');
-    const { feed, useOriginal } = this.config;
+    const { feed, useOriginal, piletApi, mergeDefaultFeed } = this.config;
 
-    if (feed || useOriginal) {
+    if (piletApi) {
+      // mechanism to inject the pilet API serving the pilets debugged in other processes
+      const windowInjectionScript = [
+        `window['dbg:pilet-api'] = ${JSON.stringify(piletApi)};`,
+        `window['dbg:merge-default-feed'] = '${mergeDefaultFeed ? 'on' : 'off'}';`,
+        `window['dbg:load-pilets'] = '${useOriginal ? 'on' : 'off'}';`,
+      ].join('');
+      const findStr = `<script`;
+      const replaceStr = `<script>/* Pilet Debugging Emulator Config Injection */${windowInjectionScript}</script><script`;
+      const content = indexHtml.replace(`${findStr}`, `${replaceStr}`);
+      return this.sendContent(content, mime.getType(target), url);
+    } else if (feed || useOriginal) {
       // mechanism to inject server side debug piletApi config into piral emulator
       const windowInjectionScript = `
         window['dbg:pilet-api'] = '${feed || ''}';

@@ -1,4 +1,5 @@
 export const defaultRegistry = 'https://registry.npmjs.org/';
+export const defaultBeaconPort = 65230;
 export const filesTar = 'files';
 export const appName = 'piral';
 export const packageJson = 'package.json';
