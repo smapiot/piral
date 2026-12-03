@@ -1,0 +1,49 @@
+# Piral
+
+> Framework for next-generation micro frontend applications
+
+## Guide
+
+- [What is Piral?](/getting-started/introduction.md): A direct, honest introduction to Piral — what it solves, how it works, and when to use it.
+- [Quick start](/getting-started/quick-start.md): Build and run your first Piral app — an app shell and a pilet — in about ten minutes.
+- [Why micro frontends?](/getting-started/why-micro-frontends.md): The real problem micro frontends solve — and when simpler alternatives win.
+- [Why Piral?](/getting-started/why-piral.md): What Piral adds to micro frontends that you'd otherwise have to build yourself.
+- [Project structure](/getting-started/project-structure.md): Conventions for app shell and pilet projects.
+- [Architecture overview](/concepts/architecture.md): How Piral's three-layer model works — from browser load to rendered page.
+- [App shell](/concepts/app-shell.md): What the app shell owns, how to configure it, and what to keep out of it.
+- [Pilets](/concepts/pilets.md): What pilets are, how they work, and everything they can do.
+- [Feed service](/concepts/feed-service.md): The discovery layer that makes Piral's runtime composition dynamic.
+- [Pilet API](/concepts/pilet-api.md): The typed contract between the app shell and every pilet — the core API plus the extended API contributed by plugins.
+- [Dependency sharing](/concepts/dependency-sharing.md): How importmaps work in Piral — central sharing from the app shell versus distributed sharing between pilets.
+- [Emulator](/concepts/emulator.md): How the emulator solves local pilet development without running the full platform.
+- [Extension slots](/concepts/extension-slots.md): How pilets contribute UI into each other's pages without coupling.
+- [Building your app shell](/guides/building-app-shell.md): A production-ready app shell from scratch.
+- [Creating your first pilet](/guides/creating-pilet.md): Scaffold, develop, build, and publish a pilet.
+- [Routing & navigation](/guides/routing.md): How routing works in Piral and how pilets register pages and navigation items.
+- [Sharing state between pilets](/guides/shared-state.md): The right mechanism for each cross-pilet communication scenario.
+- [Multi-framework pilets](/guides/multi-framework.md): Write pilets in Angular, Vue, Svelte, Solid and more — using converters from their standalone /convert submodule, with in-pilet setup as the default.
+- [Authentication](/guides/authentication.md): Two ways to authenticate a Piral app — cookie-based via a BFF (recommended) and token-based — plus feed-level access control.
+- [Testing pilets](/guides/testing.md): Testing pilets with Vitest — registration logic first, then the DOM.
+- [TypeScript types](/guides/typescript.md): Where Piral's types come from, how to extend them for your own events and extension slots, and how to share them across pilets.
+- [Deploying to production](/guides/deployment.md): How to ship the app shell as a static site and publish pilets to a feed — with server configs and CI examples.
+- [Using LLMs with Piral](/guides/llms.md): How to get great results from AI assistants when building Piral apps — and how to make your own Piral app LLM-friendly.
+
+## Reference
+
+- [CLI reference](/reference/cli.md): Scaffolding initializers and every piral / pilet command, the way they're run today.
+- [Configuration reference](/reference/configuration.md): Everything you can configure — the runtime via createInstance, the project files (piral.json / pilet.json), and environment variables.
+- [Piral packages](/reference/piral-packages.md): How piral, piral-core, and piral-base relate — and when (and how) to move from piral to piral-core.
+- [Hooks](/api/hooks.md): The React hooks piral-core provides for reading global state and interacting with the runtime — available in the app shell only.
+- [Piral Plugins](/api/piral-plugin.md): How to type and build a plugin that extends the Pilet API.
+- [Official plugins](/reference/plugins.md): The official Piral plugins — the standard set bundled with the piral package, plus the additional plugins and framework converters developed in the Piral monorepo.
+- [Creating a converter](/reference/creating-a-converter.md): How framework converters work in Piral, how to build one (using piral-svelte as a blueprint), and why a converter should be used standalone in pilets rather than installed as a shell plugin.
+
+## Advanced
+
+- [Custom feed services](/advanced/custom-feed.md): Build and run your own pilet feed service for production.
+- [Performance & lazy loading](/advanced/performance.md): Keeping a Piral application fast with many pilets — code splitting, deferring pilets from the shell, dependency optimisation, and caching.
+- [Module & Native Federation](/advanced/module-federation.md): How Piral relates to Module Federation and Native Federation — and how to use them together.
+- [Pilet portability](/advanced/pilet-portability.md): Why a pilet isn't bound to one app shell — and what it actually depends on.
+- [Monorepo setup](/advanced/monorepo.md): Organising an app shell and multiple pilets in one repository.
+- [Server-side rendering](/advanced/ssr.md): Where SSR stands in Piral today, what works now, and the islands-based direction coming in Piral v2.
+- [Migrating from a monolith](/advanced/migration.md): An incremental strategy for adopting Piral in an existing application.
