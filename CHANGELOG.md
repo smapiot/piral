@@ -1,6 +1,6 @@
 # Piral Changelog
 
-## 1.13.0 (tbd)
+## 1.13.0 (December 3, 2026)
 
 - Fixed version range checks with `>`, `>=`, `<`, `<=` and `=` ignoring the major version (#904)
 - Updated dependencies (#907)
