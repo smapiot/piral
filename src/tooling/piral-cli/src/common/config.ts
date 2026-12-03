@@ -1,7 +1,8 @@
 import { homedir } from 'os';
 import { resolve } from 'path';
 import { readFile, writeFile } from 'fs/promises';
-import { appName, defaultRegistry } from './constants';
+import { appName, defaultBeaconPort, defaultRegistry } from './constants';
+import { log } from './log';
 import { rc } from '../external';
 import { AuthConfig, SourceLanguage, NpmClientType, PiletSchemaVersion } from '../types';
 
@@ -62,6 +63,15 @@ export interface PiralCliConfig {
    */
   strictPort?: boolean;
   /**
+   * Uses the beacon to coordinate multiple debug processes.
+   */
+  beacon?: boolean;
+  /**
+   * The port of the beacon (WebSocket) server. Every debug process
+   * using the same port shares the same beacon.
+   */
+  beaconPort?: number;
+  /**
    * Template language.
    */
   language?: SourceLanguage;
@@ -96,6 +106,8 @@ export const config: PiralCliConfig = rc(
     allowSelfSigned: false,
     port: 1234,
     strictPort: false,
+    beacon: true,
+    beaconPort: defaultBeaconPort,
     language: 'ts' as const,
     host: 'localhost',
     registry: defaultRegistry,
@@ -132,4 +144,20 @@ export async function updateConfig<T extends keyof PiralCliConfig>(area: T, valu
   const configFile = JSON.parse(content);
   mergeConfig(configFile, area, value);
   await writeFile(path, JSON.stringify(configFile, undefined, 2), 'utf8');
+}
+
+/**
+ * Gets the configured port of the beacon. RC files in the INI format
+ * (or environment variables) provide strings, hence the conversion.
+ */
+export function getBeaconPort(): number {
+  const value = config.beaconPort;
+  const port = typeof value === 'string' && /^\s*\d+\s*$/.test(value) ? +value : value;
+
+  if (typeof port === 'number' && Number.isInteger(port) && port > 0 && port < 65536) {
+    return port;
+  }
+
+  log('generalWarning_0001', `The configured beacon port "${value}" is invalid. Using ${defaultBeaconPort} instead.`);
+  return defaultBeaconPort;
 }

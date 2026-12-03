@@ -30,17 +30,34 @@ export function installPiletEmulator(requestPilets: PiletRequester, options: Emu
     const timeoutCache = {};
     const timeout = 150;
 
-    const appendix = fetch(initialTarget)
-      .then((res) => res.json())
-      .then((item) =>
-        Array.isArray(item)
-          ? item
-          : item && typeof item === 'object'
-          ? Array.isArray(item.items)
-            ? item.items
-            : [item]
-          : [],
-      );
+    const fetchFeed = (url: string) =>
+      fetch(url)
+        .then((res) => res.json())
+        .then((item) =>
+          Array.isArray(item)
+            ? item
+            : item && typeof item === 'object'
+            ? Array.isArray(item.items)
+              ? item.items
+              : [item]
+            : [],
+        );
+
+    // the debug server (e.g., in beacon mode) may ask to also include the pilets from the default feed
+    const mergeDefaultFeed = window['dbg:merge-default-feed'] === 'on' && feedUrl !== defaultFeedUrl;
+
+    const appendix = mergeDefaultFeed
+      ? Promise.all([
+          fetchFeed(initialTarget),
+          fetchFeed(defaultFeedUrl).catch((err) => {
+            console.warn(`Could not load the pilets from the default feed (DEBUG only).`, err);
+            return [];
+          }),
+        ]).then(([debugPilets, defaultPilets]) => {
+          const debugPiletNames = debugPilets.map((m) => m.name);
+          return [...defaultPilets.filter((m) => !debugPiletNames.includes(m.name)), ...debugPilets];
+        })
+      : fetchFeed(initialTarget);
 
     ws.onmessage = ({ data }) => {
       const hardRefresh = sessionStorage.getItem('dbg:hard-refresh') === 'on';
@@ -49,6 +66,8 @@ export function installPiletEmulator(requestPilets: PiletRequester, options: Emu
         // standard setting is to just perform an inject
         const meta = JSON.parse(data);
         const name = meta.name;
+        // a removal is just the first part of an update (remove + add)
+        const remove = meta.type === 'remove-pilet';
 
         // like a debounce; only one change of the current pilet should be actively processed
         clearTimeout(timeoutCache[name]);
@@ -68,10 +87,11 @@ export function installPiletEmulator(requestPilets: PiletRequester, options: Emu
                 console.clear();
               }
 
-              console.log('Updating pilet %c%s ...', 'color: green; background: white; font-weight: bold', name);
+              const action = remove ? 'Removing' : 'Updating';
+              console.log(`${action} pilet %c%s ...`, 'color: green; background: white; font-weight: bold', name);
             })
             // load and evaluate pilet
-            .then(() => addPilet(meta))
+            .then(() => !remove && addPilet(meta))
             // then disable route cache, should be zero again and lead to route refresh
             .then(unfreeze, unfreeze);
         }, timeout);

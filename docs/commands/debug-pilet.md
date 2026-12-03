@@ -109,6 +109,41 @@ pilet debug --strict-port
 pilet debug --no-strict-port
 ```
 
+### `--beacon`
+
+Uses the beacon to share the debug server with other debug processes.
+
+- Type: `boolean`
+- Default: `true`
+
+Examples:
+
+```sh
+pilet debug --beacon
+```
+
+```sh
+pilet debug --no-beacon
+```
+
+### `--no-beacon`
+
+Opposite of:
+Uses the beacon to share the debug server with other debug processes.
+
+- Type: `boolean`
+- Default: `false`
+
+Examples:
+
+```sh
+pilet debug --beacon
+```
+
+```sh
+pilet debug --no-beacon
+```
+
 ### `--log-level`
 
 Sets the log level to use (1-5).
@@ -265,6 +300,19 @@ Examples:
 
 ```sh
 pilet debug --schema "v0"
+```
+
+### `--extra`
+
+Sets extra fields to be forwarded to the used bundler.
+
+- Type: `options`
+- Default: `{}`
+
+Examples:
+
+```sh
+pilet debug --extra.foo bar
 ```
 
 ### `--bundler`

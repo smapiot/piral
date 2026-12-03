@@ -74,6 +74,9 @@ const allCommands: Array<ToolCommand<any>> = [
         .boolean('strict-port')
         .describe('strict-port', 'Forces the defined port to be used or exists with an error.')
         .default('strict-port', apps.debugPiralDefaults.strictPort)
+        .boolean('beacon')
+        .describe('beacon', 'Uses the beacon to share the debug server with other debug processes.')
+        .default('beacon', apps.debugPiralDefaults.beacon)
         .string('public-url')
         .describe('public-url', 'Sets the public URL (path) of the bundle.')
         .default('public-url', apps.debugPiralDefaults.publicUrl)
@@ -92,6 +95,9 @@ const allCommands: Array<ToolCommand<any>> = [
         .boolean('optimize-modules')
         .describe('optimize-modules', 'Also includes the node modules for target transpilation.')
         .default('optimize-modules', apps.debugPiralDefaults.optimizeModules)
+        .option('extra', undefined)
+        .describe('extra', 'Sets extra fields to be forwarded to the used bundler.')
+        .default('extra', apps.debugPiralDefaults.extra)
         .choices('bundler', availableBundlers)
         .describe('bundler', 'Sets the bundler to use.')
         .default('bundler', availableBundlers[0])
@@ -103,6 +109,7 @@ const allCommands: Array<ToolCommand<any>> = [
     },
     run(args) {
       return apps.debugPiral(args.base as string, {
+        beacon: args.beacon as boolean,
         entry: args.source as string,
         target: args.target as string,
         port: args.port as number,
@@ -116,6 +123,7 @@ const allCommands: Array<ToolCommand<any>> = [
         open: args.open as boolean,
         hooks: args.hooks as object,
         feed: args.feed as string,
+        extra: args.extra as Record<string, string>,
         _: args,
       });
     },
@@ -148,6 +156,9 @@ const allCommands: Array<ToolCommand<any>> = [
         .boolean('minify')
         .describe('minify', 'Performs minification or other post-bundle transformations.')
         .default('minify', apps.buildPiralDefaults.minify)
+        .option('extra', undefined)
+        .describe('extra', 'Sets extra fields to be forwarded to the used bundler.')
+        .default('extra', apps.buildPiralDefaults.extra)
         .boolean('source-maps')
         .describe('source-maps', 'Create associated source maps for the bundles.')
         .default('source-maps', apps.buildPiralDefaults.sourceMaps)
@@ -192,6 +203,7 @@ const allCommands: Array<ToolCommand<any>> = [
         logLevel: args['log-level'] as LogLevels,
         type: args.type as PiralBuildType,
         hooks: args.hooks as object,
+        extra: args.extra as Record<string, string>,
         _: args,
       });
     },
@@ -237,6 +249,9 @@ const allCommands: Array<ToolCommand<any>> = [
         .option('headers', undefined)
         .describe('headers', 'Sets additional headers to be included in the feed service request.')
         .default('headers', apps.publishPiralDefaults.headers)
+        .option('extra', undefined)
+        .describe('extra', 'Sets extra fields to be forwarded to the used bundler.')
+        .default('extra', apps.publishPiralDefaults.extra)
         .boolean('interactive')
         .describe('interactive', 'Defines if authorization tokens can be retrieved interactively.')
         .default('interactive', apps.publishPiralDefaults.interactive)
@@ -262,6 +277,7 @@ const allCommands: Array<ToolCommand<any>> = [
         fresh: args.fresh as boolean,
         headers: args.headers as Record<string, string>,
         hooks: args.hooks as object,
+        extra: args.extra as Record<string, string>,
         _: args,
       });
     },
@@ -475,6 +491,9 @@ const allCommands: Array<ToolCommand<any>> = [
         .boolean('strict-port')
         .describe('strict-port', 'Forces the defined port to be used or exists with an error.')
         .default('strict-port', apps.debugPiletDefaults.strictPort)
+        .boolean('beacon')
+        .describe('beacon', 'Uses the beacon to share the debug server with other debug processes.')
+        .default('beacon', apps.debugPiletDefaults.beacon)
         .number('log-level')
         .describe('log-level', 'Sets the log level to use (1-5).')
         .default('log-level', apps.debugPiletDefaults.logLevel)
@@ -496,6 +515,9 @@ const allCommands: Array<ToolCommand<any>> = [
         .choices('schema', schemaKeys)
         .describe('schema', 'Sets the schema to be used when bundling the pilets.')
         .default('schema', apps.debugPiletDefaults.schemaVersion)
+        .option('extra', undefined)
+        .describe('extra', 'Sets extra fields to be forwarded to the used bundler.')
+        .default('extra', apps.debugPiletDefaults.extra)
         .choices('bundler', availableBundlers)
         .describe('bundler', 'Sets the bundler to use.')
         .default('bundler', availableBundlers[0])
@@ -511,6 +533,7 @@ const allCommands: Array<ToolCommand<any>> = [
     },
     run(args) {
       return apps.debugPilet(args.base as string, {
+        beacon: args.beacon as boolean,
         entry: args.source as string,
         target: args.target as string,
         publicUrl: args['public-url'] as string,
@@ -528,6 +551,7 @@ const allCommands: Array<ToolCommand<any>> = [
         concurrency: args.concurrency as number,
         feed: args.feed as string,
         hooks: args.hooks as object,
+        extra: args.extra as Record<string, string>,
         _: args,
       });
     },
@@ -581,6 +605,9 @@ const allCommands: Array<ToolCommand<any>> = [
         .choices('schema', schemaKeys)
         .describe('schema', 'Sets the schema to be used when bundling the pilets.')
         .default('schema', apps.buildPiletDefaults.schemaVersion)
+        .option('extra', undefined)
+        .describe('extra', 'Sets extra fields to be forwarded to the used bundler.')
+        .default('extra', apps.buildPiletDefaults.extra)
         .choices('bundler', availableBundlers)
         .describe('bundler', 'Sets the bundler to use.')
         .default('bundler', availableBundlers[0])
@@ -612,6 +639,7 @@ const allCommands: Array<ToolCommand<any>> = [
         concurrency: args.concurrency as number,
         app: args.app as string,
         hooks: args.hooks as object,
+        extra: args.extra as Record<string, string>,
         _: args,
       });
     },
@@ -689,6 +717,9 @@ const allCommands: Array<ToolCommand<any>> = [
         .option('fields', undefined)
         .describe('fields', 'Sets additional fields to be included in the feed service request.')
         .default('fields', apps.publishPiletDefaults.fields)
+        .option('extra', undefined)
+        .describe('extra', 'Sets extra fields to be forwarded to the used bundler.')
+        .default('extra', apps.publishPiletDefaults.extra)
         .option('headers', undefined)
         .describe('headers', 'Sets additional headers to be included in the feed service request.')
         .default('headers', apps.publishPiletDefaults.headers)
@@ -718,6 +749,7 @@ const allCommands: Array<ToolCommand<any>> = [
         headers: args.headers as Record<string, string>,
         mode: args.mode as PublishScheme,
         interactive: args.interactive as boolean,
+        extra: args.extra as Record<string, string>,
         _: args,
       });
     },

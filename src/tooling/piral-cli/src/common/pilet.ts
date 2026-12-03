@@ -41,6 +41,7 @@ export interface BuildPiletOptions {
   contentHash: boolean;
   minify: boolean;
   declaration: boolean;
+  extra: Record<string, string>;
   hooks?: {
     beforeBuild?(e: any): Promise<void>;
     afterBuild?(e: any): Promise<void>;
@@ -65,6 +66,7 @@ export async function triggerBuildPilet({
   minify,
   hooks,
   bundlerName,
+  extra,
   _,
 }: BuildPiletOptions) {
   const targetDir = dirname(entryModule);
@@ -87,7 +89,7 @@ export async function triggerBuildPilet({
 
   logInfo('Bundle pilet ...');
 
-  await hooks.beforeBuild?.({ root, outDir, importmap, entryModule, schemaVersion, piletPackage });
+  await hooks.beforeBuild?.({ root, outDir, importmap, entryModule, schemaVersion, piletPackage, extra });
 
   await callPiletBuild(
     {
@@ -107,12 +109,13 @@ export async function triggerBuildPilet({
       logLevel,
       version: schemaVersion,
       ignored,
+      extra,
       _,
     },
     bundlerName,
   );
 
-  await hooks.afterBuild?.({ root, outDir, importmap, entryModule, schemaVersion, piletPackage });
+  await hooks.afterBuild?.({ root, outDir, importmap, entryModule, schemaVersion, piletPackage, extra });
 
   if (declaration) {
     await hooks.beforeDeclaration?.({ root, outDir, entryModule, piletPackage });

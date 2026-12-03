@@ -71,6 +71,11 @@ export interface PublishPiralOptions {
   headers?: Record<string, string>;
 
   /**
+   * Places extra fields that should be forwarded to the used bundler.
+   */
+  extra?: Record<string, string>;
+
+  /**
    * Defines if authorization tokens can be retrieved interactively.
    */
   interactive?: boolean;
@@ -115,6 +120,7 @@ export const publishPiralDefaults: PublishPiralOptions = {
   fresh: false,
   mode: 'basic',
   headers: {},
+  extra: {},
   type: 'emulator',
   cert: undefined,
   allowSelfSigned: config.allowSelfSigned,
@@ -133,6 +139,7 @@ export async function publishPiral(baseDir = process.cwd(), options: PublishPira
     type = publishPiralDefaults.type,
     cert = publishPiralDefaults.cert,
     allowSelfSigned = publishPiralDefaults.allowSelfSigned,
+    extra = publishPiralDefaults.extra,
     _ = {},
     hooks = {},
     bundlerName,
@@ -199,6 +206,7 @@ export async function publishPiral(baseDir = process.cwd(), options: PublishPira
         entryFiles,
         piralInstances,
         scripts,
+        extra,
         _,
       });
     } else {
@@ -219,6 +227,7 @@ export async function publishPiral(baseDir = process.cwd(), options: PublishPira
         scripts,
         contentHash: true,
         outFile: 'index.html',
+        extra,
         _,
       });
     }

@@ -143,6 +143,10 @@ export interface PlatformStartModuleOptions {
 
   maxListeners: number;
   pilets: Array<any>;
+  /**
+   * Called once the server is online.
+   */
+  onOnline?(info: { port: number; https: boolean }): void | Promise<void>;
 }
 
 export interface PlatformStartShellOptions {
@@ -158,6 +162,14 @@ export interface PlatformStartShellOptions {
   hooks: Record<string, Function>;
   registerWatcher(file: string): void;
   registerEnd(cb: () => void | Promise<void>): void;
+  /**
+   * Activates serving pilets that are debugged in other processes.
+   */
+  remotePilets?: boolean;
+  /**
+   * Called once the server is online.
+   */
+  onOnline?(info: { port: number; https: boolean }): void | Promise<void>;
 }
 
 export interface ReleaseProvider {

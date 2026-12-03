@@ -49,11 +49,16 @@ export interface PiletInjectorConfig extends KrasInjectorConfig {
    * The additional headers to include.
    */
   headers?: Record<string, string>;
+  /**
+   * The session settings to include.
+   */
+  session?: Record<string, string>;
 }
 
 interface Pilet {
   bundler: Bundler;
   root: string;
+  name?: string;
   dispose(): void;
   getMeta(basePath: string): PiletMetadata;
 }
@@ -90,6 +95,7 @@ async function fillPiletMeta(pilet: Pilet, metaFile: string, subPath: string) {
   const target = join(bundler.bundle.dir, file);
   const metaOverride = await getMetaOverride(root, metaFile);
 
+  pilet.name = def.name;
   pilet.getMeta = (parentPath) => {
     const basePath = `${parentPath}${subPath}`;
     const url = new URL(file, basePath);
@@ -129,6 +135,11 @@ export default class PiletInjector implements KrasInjector {
   private readonly serverConfig: KrasConfiguration;
   private readonly indexPath: string;
   private readonly cbs: Record<string, { baseUrl: string; notify: (msg: string) => void }> = {};
+  /**
+   * The pilets are served from stable paths (one slot per pilet root), such that
+   * adding or removing pilets does not change the URLs of the other pilets.
+   */
+  private readonly slots = new Map<string, number>();
   private proxyInfo?: {
     source: string;
     files: Array<string>;
@@ -183,23 +194,49 @@ export default class PiletInjector implements KrasInjector {
     }
   }
 
+  private getSlot(pilet: Pilet) {
+    const { root } = pilet;
+
+    if (!this.slots.has(root)) {
+      this.slots.set(root, this.slots.size);
+    }
+
+    return this.slots.get(root);
+  }
+
+  private notifyAll(getMessage: (baseUrl: string) => string) {
+    for (const id of Object.keys(this.cbs)) {
+      const { baseUrl, notify } = this.cbs[id];
+      notify(getMessage(baseUrl));
+    }
+  }
+
   private setupBundler() {
     const { pilets } = this.config;
 
-    pilets.forEach((p, i) => {
+    pilets.forEach((p) => {
+      const i = this.getSlot(p);
+      let active = true;
       const handler = async () => {
         await fillPiletMeta(p, this.config.meta, `/${i}/`);
 
-        for (const id of Object.keys(this.cbs)) {
-          const { baseUrl, notify } = this.cbs[id];
-          const meta = this.getPiletMeta(baseUrl, p);
-          notify(meta);
-        }
+        this.notifyAll((baseUrl) => this.getPiletMeta(baseUrl, p));
       };
       p.bundler.on(handler);
       p.dispose = () => {
+        active = false;
         p.bundler.off(handler);
       };
+
+      // the pilet may have been bundled already (e.g., when the server starts late) - no event will come
+      p.bundler
+        .ready()
+        .then(() => {
+          if (active && !p.getMeta && p.bundler.bundle) {
+            return fillPiletMeta(p, this.config.meta, `/${i}/`);
+          }
+        })
+        .catch(() => {});
     });
   }
 
@@ -229,9 +266,17 @@ export default class PiletInjector implements KrasInjector {
 
   setOptions(options: any) {
     if ('pilets' in options) {
+      const previous: Array<Pilet> = this.config.pilets;
+      const next: Array<Pilet> = options.pilets;
+      const roots = next.map((p) => p.root);
+      const removed = previous.filter((p) => p.name && !roots.includes(p.root));
+
       this.teardownBundler();
-      this.config.pilets = options.pilets;
+      this.config.pilets = next;
       this.setupBundler();
+
+      // let the connected clients (i.e., browsers) know that these pilets are gone
+      removed.forEach((p) => this.notifyAll(() => JSON.stringify({ type: 'remove-pilet', name: p.name })));
     }
   }
 
@@ -358,7 +403,7 @@ export default class PiletInjector implements KrasInjector {
     const { url, headers } = req;
     const { pilets } = this.config;
     const [index, ...rest] = path.split('/');
-    const pilet = pilets[+index];
+    const pilet = pilets.find((p) => this.slots.get(p.root) === +index);
     const bundler = pilet?.bundler;
 
     await bundler?.ready();
@@ -380,9 +425,20 @@ export default class PiletInjector implements KrasInjector {
 
   async sendIndexFile(target: string, url: string, baseUrl: string): Promise<KrasResult> {
     const indexHtml = await readFile(target, 'utf8');
+    const { session } = this.config;
 
     // mechanism to inject server side debug piletApi config into piral emulator
-    const windowInjectionScript = `window['dbg:pilet-api'] = '${this.getPiletApi(baseUrl)}';`;
+    const instructions = [`window['dbg:pilet-api'] = '${this.getPiletApi(baseUrl)}'`];
+
+    if (session) {
+      Object.entries(session).forEach(([key, value]) => {
+        instructions.push(
+          `if (!sessionStorage.getItem('dbg:${key}')) { sessionStorage.setItem('dbg:${key}', ${JSON.stringify(value)}); }`,
+        );
+      });
+    }
+
+    const windowInjectionScript = instructions.join(';');
     const findStr = `<script`;
     const replaceStr = `<script>/* Pilet Debugging Emulator Config Injection */${windowInjectionScript}</script><script`;
     const content = indexHtml.replace(`${findStr}`, `${replaceStr}`);

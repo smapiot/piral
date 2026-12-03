@@ -44,6 +44,11 @@ export interface BuildPiralOptions {
   minify?: boolean;
 
   /**
+   * Places extra fields that should be forwarded to the used bundler.
+   */
+  extra?: Record<string, string>;
+
+  /**
    * Sets the log level to use.
    */
   logLevel?: LogLevels;
@@ -121,6 +126,7 @@ export const buildPiralDefaults: BuildPiralOptions = {
   watch: false,
   contentHash: true,
   optimizeModules: false,
+  extra: {},
 };
 
 export async function buildPiral(baseDir = process.cwd(), options: BuildPiralOptions = {}) {
@@ -137,6 +143,7 @@ export async function buildPiral(baseDir = process.cwd(), options: BuildPiralOpt
     fresh = buildPiralDefaults.fresh,
     type = buildPiralDefaults.type,
     optimizeModules = buildPiralDefaults.optimizeModules,
+    extra = buildPiralDefaults.extra,
     _ = {},
     hooks = {},
     bundlerName,
@@ -201,6 +208,7 @@ export async function buildPiral(baseDir = process.cwd(), options: BuildPiralOpt
       scripts,
       contentHash,
       outFile: dest.outFile,
+      extra,
       _,
     });
 
@@ -229,6 +237,7 @@ export async function buildPiral(baseDir = process.cwd(), options: BuildPiralOpt
       entryFiles,
       piralInstances,
       scripts,
+      extra,
       _,
     });
 

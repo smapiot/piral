@@ -96,6 +96,41 @@ piral debug --strict-port
 piral debug --no-strict-port
 ```
 
+### `--beacon`
+
+Uses the beacon to share the debug server with other debug processes.
+
+- Type: `boolean`
+- Default: `true`
+
+Examples:
+
+```sh
+piral debug --beacon
+```
+
+```sh
+piral debug --no-beacon
+```
+
+### `--no-beacon`
+
+Opposite of:
+Uses the beacon to share the debug server with other debug processes.
+
+- Type: `boolean`
+- Default: `false`
+
+Examples:
+
+```sh
+piral debug --beacon
+```
+
+```sh
+piral debug --no-beacon
+```
+
 ### `--public-url`
 
 Sets the public URL (path) of the bundle.
@@ -238,6 +273,19 @@ piral debug --optimize-modules
 
 ```sh
 piral debug --no-optimize-modules
+```
+
+### `--extra`
+
+Sets extra fields to be forwarded to the used bundler.
+
+- Type: `options`
+- Default: `{}`
+
+Examples:
+
+```sh
+piral debug --extra.foo bar
 ```
 
 ### `--bundler`

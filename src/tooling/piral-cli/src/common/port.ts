@@ -1,3 +1,4 @@
+import { createServer } from 'net';
 import { log, fail } from './log';
 import { getPort } from '../external';
 
@@ -22,4 +23,17 @@ export async function getFreePort(preferred?: number) {
   const port = await getPort(preferred && { port: preferred });
   log('generalDebug_0003', `Found port ${port} free for usage.`);
   return port;
+}
+
+/**
+ * Checks if the port can be used right now. Unlike getFreePort this
+ * also works for ports that have been handed out before in this process.
+ */
+export function isPortAvailable(port: number, host?: string) {
+  return new Promise<boolean>((resolve) => {
+    const server = createServer();
+    server.unref();
+    server.once('error', () => resolve(false));
+    server.listen(port, host, () => server.close(() => resolve(true)));
+  });
 }

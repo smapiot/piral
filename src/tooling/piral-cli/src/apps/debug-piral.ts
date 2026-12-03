@@ -1,5 +1,6 @@
 import { dirname, join, resolve } from 'path';
 import { callPiralDebug } from '../bundler';
+import { connectBeacon, createBeaconHost } from '../beacon';
 import { LogLevels, NetworkSpec } from '../types';
 import {
   retrievePiletsInfo,
@@ -18,6 +19,8 @@ import {
   packageJson,
   flattenExternals,
   ensure,
+  getBeaconPort,
+  logInfo,
 } from '../common';
 
 export interface DebugPiralOptions {
@@ -78,9 +81,19 @@ export interface DebugPiralOptions {
   optimizeModules?: boolean;
 
   /**
+   * Places extra fields that should be forwarded to the used bundler.
+   */
+  extra?: Record<string, string>;
+
+  /**
    * The URL of a pilet feed(s) used to include locally missing pilets.
    */
   feed?: string | Array<string>;
+
+  /**
+   * Uses the beacon to integrate pilets debugged in other processes.
+   */
+  beacon?: boolean;
 
   /**
    * Additional arguments for a specific bundler.
@@ -111,6 +124,8 @@ export const debugPiralDefaults: DebugPiralOptions = {
   hmr: true,
   krasrc: undefined,
   optimizeModules: false,
+  extra: {},
+  beacon: config.beacon,
 };
 
 export async function debugPiral(baseDir = process.cwd(), options: DebugPiralOptions = {}) {
@@ -125,6 +140,8 @@ export async function debugPiral(baseDir = process.cwd(), options: DebugPiralOpt
     logLevel = debugPiralDefaults.logLevel,
     krasrc: customkrasrc = debugPiralDefaults.krasrc,
     optimizeModules = debugPiralDefaults.optimizeModules,
+    extra = debugPiralDefaults.extra,
+    beacon = debugPiralDefaults.beacon,
     feed,
     _ = {},
     hooks = {},
@@ -149,11 +166,18 @@ export async function debugPiral(baseDir = process.cwd(), options: DebugPiralOpt
 
   await hooks.onBegin?.({ options, fullBase });
 
+  const beaconClient = beacon ? await connectBeacon(getBeaconPort()) : undefined;
+  const shellBeacon = beaconClient && createBeaconHost(beaconClient, 'shell');
+
+  if (beaconClient) {
+    logInfo(`Using the beacon at port ${beaconClient.port} to integrate pilets debugged in other processes.`);
+  }
+
   progress('Reading configuration ...');
 
   const buildRef = await watcherTask(async (watcherContext) => {
     const entryFiles = await retrievePiralRoot(fullBase, entry);
-    const { externals, name, root, ignored } = await retrievePiletsInfo(entryFiles);
+    const { externals, name, version, root, ignored } = await retrievePiletsInfo(entryFiles);
     const piralInstances = [name];
     const dest = getDestination(entryFiles, resolve(fullBase, target));
 
@@ -174,6 +198,7 @@ export async function debugPiral(baseDir = process.cwd(), options: DebugPiralOpt
         entryFiles,
         logLevel,
         ignored,
+        extra,
         ...dest,
         _,
       },
@@ -191,13 +216,13 @@ export async function debugPiral(baseDir = process.cwd(), options: DebugPiralOpt
     });
 
     bundler.start();
-    return { bundler, entryFiles, root };
+    return { bundler, entryFiles, root, name, version };
   });
 
   const platform = configurePlatform();
 
   const serverRef = await watcherTask(async (watcherContext) => {
-    const { bundler, entryFiles, root } = buildRef.data;
+    const { bundler, entryFiles, root, name, version } = buildRef.data;
     const targetDir = dirname(entryFiles);
 
     const update = await platform.startShell({
@@ -217,7 +242,21 @@ export async function debugPiral(baseDir = process.cwd(), options: DebugPiralOpt
       registerWatcher(file) {
         return watcherContext.watch(file);
       },
+      remotePilets: !!shellBeacon,
+      async onOnline({ port, https }) {
+        await shellBeacon?.announce({
+          name,
+          version,
+          root,
+          port,
+          publicUrl,
+          url: `${https ? 'https' : 'http'}://${config.host}:${port}${publicUrl}`,
+          pid: process.pid,
+        });
+      },
     });
+
+    shellBeacon?.connect(update);
 
     const handleUpdate = () => {
       const { bundler } = buildRef.data;
@@ -229,6 +268,9 @@ export async function debugPiral(baseDir = process.cwd(), options: DebugPiralOpt
   });
 
   await Promise.all([buildRef.end, serverRef.end]);
+
+  shellBeacon?.dispose();
+  beaconClient?.close();
 
   await hooks.onEnd?.({});
 }

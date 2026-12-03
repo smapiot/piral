@@ -1,5 +1,17 @@
 # Piral Changelog
 
+## 1.13.0 (tbd)
+
+- Fixed version range checks with `>`, `>=`, `<`, `<=` and `=` ignoring the major version (#904)
+- Updated dependencies (#907)
+- Updated minimum required Node.js version to 22
+- Updated caret ranges on `0.x` versions accepting a newer minor (or patch for `0.0.x`) version
+- Improved grouping of shared dependencies (#891)
+- Added `type` to `LoadingIndicator` component
+- Added `--extra` field arguments to optionally send custom flags to bundler plugins
+- Added beacon mode to `piral debug` and `pilet debug` for sharing a single debug server across processes
+- Added `remove-pilet` message to the debug pilet API for removing pilets in the browser
+
 ## 1.12.5 (November 5, 2026)
 
 - Updated dependencies
