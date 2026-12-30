@@ -63,7 +63,7 @@
     "ora": "^8",
     "rc": "^1",
     "rimraf": "^6",
-    "tar": "^7",
+    "tar": "^8",
     "typescript": "^5",
     "yargs": "^15"
   }

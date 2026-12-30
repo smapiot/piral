@@ -12195,7 +12195,7 @@ tar@7.5.11:
     minizlib "^3.1.0"
     yallist "^5.0.0"
 
-tar@^7, tar@^7.4.3, tar@^7.5.4:
+tar@^7.4.3, tar@^7.5.4:
   version "7.5.23"
   resolved "https://registry.yarnpkg.com/tar/-/tar-7.5.23.tgz#5ff22a2b3bb122b4c412b81cb54102a80d153e80"
   integrity sha512-lkukzdoGngZHJZXxW4S/E4Fp9ghTDlyZXrQGRNoJ/LXvDKcXUTq2sg5yQe74po7Voea6n/IN09+wE/QvJMiifA==
@@ -12205,6 +12205,11 @@ tar@^7, tar@^7.4.3, tar@^7.5.4:
     minipass "^7.1.2"
     minizlib "^3.1.0"
     yallist "^5.0.0"
+
+tar@^8:
+  version "8.2.2"
+  resolved "https://registry.yarnpkg.com/tar/-/tar-8.2.2.tgz#a1a226d95508c0e7ffa03647639ce99b29280abc"
+  integrity sha512-SD0n5qq4mQyn/g6I2TpxzUPzMiCquZOH2E6dRmJ/E9PfV6XFz9Al2lKnGjFIBEVG69k8xnkBCmw+RmD1y7M90w==
 
 terser-webpack-plugin@*, terser-webpack-plugin@^5:
   version "5.6.1"
