@@ -1,25 +1,16 @@
-import { createGunzip } from 'zlib';
-import { EventEmitter } from 'events';
-import { createWriteStream } from 'fs';
+import { Readable } from 'stream';
 import { resolve, relative } from 'path';
 import { log } from './log';
 import { tar } from '../external';
 import { PackageFiles } from '../types';
 
-interface ReadEntry extends EventEmitter {
-  path: string;
-  mode: number;
-  ignore: boolean;
-}
-
 /**
  * Creates an npm-style tgz.
  */
 export function createTgz(file: string, cwd: string, files: Array<string>) {
-  const stream = createWriteStream(file);
-
-  const tgz = tar.create(
+  return tar.create(
     {
+      file,
       cwd,
       prefix: 'package/',
       portable: true,
@@ -27,15 +18,10 @@ export function createTgz(file: string, cwd: string, files: Array<string>) {
       gzip: {
         level: 9,
       },
-      // @ts-ignore
       mtime: new Date('1985-10-26T08:15:00.000Z'),
     },
     files,
   );
-
-  tgz.pipe(stream, { end: true });
-
-  return new Promise((finish) => stream.on('close', finish));
 }
 
 export function createTarball(sourceDir: string, targetDir: string, targetFile: string) {
@@ -59,27 +45,14 @@ export function unpackTarball(sourceDir: string, sourceFile: string) {
   });
 }
 
-export function unpackGzTar(stream: NodeJS.ReadableStream): Promise<PackageFiles> {
-  const TarParser = tar.Parser;
+export async function unpackGzTar(stream: NodeJS.ReadableStream): Promise<PackageFiles> {
+  const files: PackageFiles = {};
+  log('generalDebug_0003', `Unpacking the stream ...`);
 
-  return new Promise((resolve, reject) => {
-    const files: PackageFiles = {};
-    log('generalDebug_0003', `Unpacking the stream ...`);
-    stream
-      .on('error', reject)
-      .pipe(createGunzip())
-      .on('error', reject)
-      .pipe(new TarParser())
-      .on('error', reject)
-      .on('entry', (e: ReadEntry) => {
-        const content: Array<Buffer> = [];
-        const p = e.path;
+  for await (const entry of tar.entries(new Readable().wrap(stream))) {
+    log('generalDebug_0003', `Found entry "${entry.path}" in packed content.`);
+    files[entry.path] = Buffer.from(await entry.arrayBuffer());
+  }
 
-        log('generalDebug_0003', `Found entry "${p}" in packed content.`);
-        e.on('error', reject);
-        e.on('data', (c: Buffer) => content.push(c));
-        e.on('end', () => (files[p] = Buffer.concat(content)));
-      })
-      .on('end', () => resolve(files));
-  });
+  return files;
 }
