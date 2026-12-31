@@ -60,7 +60,7 @@
     "enhanced-resolve": "^5",
     "form-data": "^4",
     "get-port": "^7",
-    "glob": "^14",
+    "glob": "^15",
     "inquirer": "^12",
     "is-interactive": "^2",
     "jju": "^1",
